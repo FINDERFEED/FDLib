@@ -57,13 +57,13 @@ public class AnimationFader {
         fadingTickerO = fadingTicker;
         if (this.isFadingIn()){
             float linearStep = MAX / (float) inFadeTime;
-            float linear = this.inEasingType.inverseFunctionApply(fadingTicker) + linearStep;
-            float newValue = this.inEasingType.apply(linear);
+            float linear = this.inEasingType.inverseFunctionApply(fadingTicker / MAX) * MAX + linearStep;
+            float newValue = this.inEasingType.apply(linear / MAX) * MAX;
             this.fadingTicker = Mth.clamp(newValue, 0, MAX);
         }else if (this.isFadingOut()){
             float linearStep = MAX / (float) outFadeTime;
-            float linear = this.outEasingType.inverseFunctionApply(fadingTicker) - linearStep;
-            float newValue = this.outEasingType.apply(linear);
+            float linear = this.outEasingType.inverseFunctionApply(fadingTicker / MAX) * MAX - linearStep;
+            float newValue = this.outEasingType.apply(linear / MAX) * MAX;
             this.fadingTicker = Mth.clamp(newValue, 0, MAX);
         }
     }
