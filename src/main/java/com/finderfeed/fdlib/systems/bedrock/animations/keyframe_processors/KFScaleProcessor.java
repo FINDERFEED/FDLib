@@ -19,11 +19,11 @@ public class KFScaleProcessor extends KeyFrameProcessor{
 
 
     @Override
-    public void applyTransformations(AnimationContext context, FDModelPart model, float time) {
+    public void applyTransformations(AnimationContext context, FDModelPart model, float time, float modifier) {
         Vector3f v = this.getCurrentTransformation(context,time);
-        model.xScale *= v.x;
-        model.yScale *= v.y;
-        model.zScale *= v.z;
+        model.xScale *= v.x * modifier;
+        model.yScale *= v.y * modifier;
+        model.zScale *= v.z * modifier;
     }
 
     @Override

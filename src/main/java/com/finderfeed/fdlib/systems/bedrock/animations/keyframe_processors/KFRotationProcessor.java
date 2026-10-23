@@ -18,11 +18,11 @@ public class KFRotationProcessor extends KeyFrameProcessor{
 
 
     @Override
-    public void applyTransformations(AnimationContext context, FDModelPart model, float time) {
+    public void applyTransformations(AnimationContext context, FDModelPart model, float time, float modifier) {
         Vector3f v = this.getCurrentTransformation(context,time);
-        model.addXRot(v.x);
-        model.addYRot(v.y);
-        model.addZRot(v.z);
+        model.addXRot(v.x * modifier);
+        model.addYRot(v.y * modifier);
+        model.addZRot(v.z * modifier);
     }
 
     @Override

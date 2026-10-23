@@ -25,17 +25,17 @@ public class BoneAnimationData {
         this.scale = new KFScaleProcessor(scales,sorted);
     }
 
-    public void apply(FDModel model,AnimationContext context,float time){
+    public void apply(FDModel model,AnimationContext context, float time, float modifier){
         FDModelPart part = model.getModelPart(boneName);
         if (part == null) return;
         if (position.isActive()){
-            position.applyTransformations(context,part,time);
+            position.applyTransformations(context, part, time, modifier);
         }
         if (rotation.isActive()){
-            rotation.applyTransformations(context,part,time);
+            rotation.applyTransformations(context, part, time, modifier);
         }
         if (scale.isActive()){
-            scale.applyTransformations(context,part,time);
+            scale.applyTransformations(context, part, time, modifier);
         }
     }
 

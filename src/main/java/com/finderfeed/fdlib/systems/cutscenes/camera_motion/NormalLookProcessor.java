@@ -3,9 +3,9 @@ package com.finderfeed.fdlib.systems.cutscenes.camera_motion;
 import com.finderfeed.fdlib.FDLibCalls;
 import com.finderfeed.fdlib.data_structures.ObjectHolder;
 import com.finderfeed.fdlib.systems.cutscenes.*;
+import com.finderfeed.fdlib.util.math.EasingType;
 import com.finderfeed.fdlib.util.math.FDMathUtil;
 
-import java.lang.ref.Reference;
 import java.util.List;
 
 public class NormalLookProcessor extends CameraLookProcessor {

@@ -173,7 +173,7 @@ public class FDCommandsRegistry {
         sourceStack.sendSystemMessage(Component.literal("Playing animation"));
         object.getAnimationSystem().startAnimation(tickerName,new AnimationTicker.Builder(animation)
                         .setLoopMode(Animation.LoopMode.ONCE)
-                        .setToNullTransitionTime(0)
+                        .setTransitionTime(0)
                 .build());
     }
 
@@ -192,7 +192,7 @@ public class FDCommandsRegistry {
         sourceStack.sendSystemMessage(Component.literal("Playing animation"));
         object.getAnimationSystem().startAnimation(tickerName,new AnimationTicker.Builder(animation)
                         .setLoopMode(Animation.LoopMode.ONCE)
-                        .setToNullTransitionTime(0)
+                        .setTransitionTime(0)
                 .build());
     }
 

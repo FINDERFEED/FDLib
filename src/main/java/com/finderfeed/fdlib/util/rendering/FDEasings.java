@@ -2,6 +2,7 @@ package com.finderfeed.fdlib.util.rendering;
 
 import com.finderfeed.fdlib.util.math.ComplexEasingFunction;
 import com.finderfeed.fdlib.util.math.FDMathUtil;
+import net.minecraft.util.Mth;
 
 public class FDEasings {
 
@@ -42,6 +43,24 @@ public class FDEasings {
         }
     }
 
+    public static float easeInOutInverse(float p) {
+        p = Mth.clamp(p, 0, 1);
+
+        if (p <= 0.5f) {
+            return (float) Math.sqrt(p / 2);
+        } else {
+            return 1 - (float) Math.sqrt((1 - p) / 2);
+        }
+    }
+
+    public static float easeInOutDerivative(float p){
+        if (p <= 0.5){
+            return 4 * p;
+        }else{
+            return -4 * (p - 1);
+        }
+    }
+
     public static float reversedEaseInOut(float p){
         return easeInOut(1 - p);
     }
@@ -50,9 +69,26 @@ public class FDEasings {
         return p * p;
     }
 
+    public static float easeInInverse(float p){
+        p = Mth.clamp(p, 0, 1);
+        return (float) Math.sqrt(p);
+    }
+
+    public static float easeInDerivative(float p){
+        return 2 * p;
+    }
 
     public static float easeOut(float p){
         return 1 - (p - 1) * (p - 1);
+    }
+
+    public static float easeOutDerivative(float p){
+        return -2 * (p - 1);
+    }
+
+    public static float easeOutInverse(float p){
+        p = Mth.clamp(p, 0, 1);
+        return (2 - (float)Math.sqrt(4 - 4 * p)) / 2;
     }
 
     public static float reversedEaseOut(float p){

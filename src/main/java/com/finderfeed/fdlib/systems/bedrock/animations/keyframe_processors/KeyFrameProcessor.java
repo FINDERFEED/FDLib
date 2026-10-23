@@ -18,7 +18,7 @@ public abstract class KeyFrameProcessor {
         }
     }
 
-    public abstract void applyTransformations(AnimationContext context, FDModelPart modelPart, float time);
+    public abstract void applyTransformations(AnimationContext context, FDModelPart modelPart, float time, float modifier);
 
     public abstract Vector3f getCurrentTransformation(AnimationContext context, float time);
 

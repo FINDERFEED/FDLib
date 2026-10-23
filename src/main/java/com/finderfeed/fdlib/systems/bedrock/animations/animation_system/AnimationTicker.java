@@ -1,13 +1,15 @@
 package com.finderfeed.fdlib.systems.bedrock.animations.animation_system;
 
+import com.finderfeed.fdlib.FDLib;
+import com.finderfeed.fdlib.init.FDAnims;
 import com.finderfeed.fdlib.systems.FDRegistries;
 import com.finderfeed.fdlib.systems.bedrock.animations.Animation;
 import com.finderfeed.fdlib.systems.bedrock.animations.AnimationContext;
 import com.finderfeed.fdlib.systems.bedrock.animations.TransitionAnimation;
 import com.finderfeed.fdlib.util.FDByteBufCodecs;
-import com.finderfeed.fdlib.util.FDCodecs;
+import com.finderfeed.fdlib.util.math.EasingType;
+import com.finderfeed.fdlib.util.math.FDMathUtil;
 import net.minecraft.network.FriendlyByteBuf;
-import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.resources.ResourceLocation;
@@ -22,16 +24,17 @@ public class AnimationTicker {
     public static final StreamCodec<FriendlyByteBuf,AnimationTicker> NO_NEXT_NETWORK_CODEC = FDByteBufCodecs.composite(
             ByteBufCodecs.FLOAT,ticker->ticker.elapsedTime,
             ByteBufCodecs.FLOAT,ticker->ticker.speedModifier,
-            ByteBufCodecs.INT,ticker->ticker.toNullTransitionTime,
+            AnimationFader.FADER,ticker->ticker.animationFader,
             ByteBufCodecs.BOOL,ticker->ticker.reversed,
             ByteBufCodecs.STRING_UTF8,ticker->ticker.loopMode.name(),
             ByteBufCodecs.STRING_UTF8,ticker->ticker.animation.getName().toString(),
             ByteBufCodecs.BOOL,v->v.important,
-            (elapsedTime,speedModifier,toNull,reversed,loopModeName,animationName,important)->{
+            (elapsedTime,speedModifier,fader,reversed,loopModeName,animationName,important)->{
                 ResourceLocation location = ResourceLocation.tryParse(animationName);
                 Animation animation = FDRegistries.ANIMATIONS.get(location);
                 if (animation == null){
-                    throw new RuntimeException("Unknown animation received from server: " + animationName);
+                    FDLib.LOGGER.error("Unknown animation received from server: " + animationName);
+                    animation = FDAnims.TEST.get();
                 }
                 Animation.LoopMode mode = Animation.LoopMode.valueOf(loopModeName);
                 AnimationTicker ticker = new AnimationTicker(animation);
@@ -39,7 +42,7 @@ public class AnimationTicker {
                 ticker.reversed = reversed;
                 ticker.elapsedTime = elapsedTime;
                 ticker.speedModifier = speedModifier;
-                ticker.toNullTransitionTime = toNull;
+                ticker.animationFader = fader;
                 ticker.important = important;
                 return ticker;
             });
@@ -71,40 +74,48 @@ public class AnimationTicker {
     private AnimationTicker next = null;
     private float elapsedTime = 0;
     private float speedModifier = 1;
-    private int toNullTransitionTime;
     private boolean reversed;
     private Animation.LoopMode loopMode;
     private Animation animation;
     private boolean important = false;
-
+    private AnimationFader animationFader = new AnimationFader(EasingType.LINEAR, EasingType.LINEAR, 20, 20);
 
     public AnimationTicker(AnimationTicker other){
         this.elapsedTime = other.getElapsedTime();
         this.speedModifier = other.speedModifier;
-        this.toNullTransitionTime = other.toNullTransitionTime;
         this.loopMode = other.loopMode;
         this.animation = other.getAnimation();
         this.reversed = other.reversed;
         this.next = other.next;
         this.important = other.important;
+        this.animationFader = new AnimationFader(other.getAnimationFader());
     }
 
     public AnimationTicker(Animation animation){
         this.animation = animation;
-        this.toNullTransitionTime = animation.getAnimTime();
         this.loopMode = animation.getDefaultLoopMode();
     }
 
     public void tick(){
-        if (this.getLoopMode() != Animation.LoopMode.LOOP) {
+        this.animationFader.tick();
+        var loopMode = this.getLoopMode();
+        if (loopMode != Animation.LoopMode.LOOP) {
             elapsedTime = Mth.clamp(elapsedTime + speedModifier, 0, animation.getAnimTime());
+            if (loopMode == Animation.LoopMode.ONCE && this.timeEnded() && !this.animationFader.isFadingOut()){
+                this.animationFader.fadedOut();
+            }
         }else{
             elapsedTime = (elapsedTime + speedModifier);
-            if (this.animation instanceof TransitionAnimation transitionAnimation && elapsedTime >= this.animation.getAnimTime()){
-                this.animation = transitionAnimation.getTransitionTo();
-            }
             elapsedTime = elapsedTime % this.animation.getAnimTime();
         }
+    }
+
+    public AnimationFader getAnimationFader() {
+        return animationFader;
+    }
+
+    public boolean fadedOut(){
+        return this.animationFader.fadedOut();
     }
 
     public void resetTime(){
@@ -117,10 +128,14 @@ public class AnimationTicker {
     }
 
     public boolean hasEnded(){
-        if (loopMode == Animation.LoopMode.LOOP){
+        return this.fadedOut();
+    }
+
+    public boolean timeEnded(){
+        if (this.getLoopMode() == Animation.LoopMode.LOOP){
             return false;
         }
-        return elapsedTime == animation.getAnimTime();
+        return this.elapsedTime == this.animation.getAnimTime();
     }
 
     public boolean isImportant() {
@@ -174,10 +189,6 @@ public class AnimationTicker {
         return speedModifier;
     }
 
-    public int getToNullTransitionTime() {
-        return toNullTransitionTime;
-    }
-
     public Animation.LoopMode getLoopMode() {
         return loopMode;
     }
@@ -194,8 +205,9 @@ public class AnimationTicker {
         this.loopMode = loopMode;
     }
 
-    public void setToNullTransitionTime(int toNullTransitionTime) {
-        this.toNullTransitionTime = toNullTransitionTime;
+    public void setTransitionTime(int transitionTime) {
+        this.animationFader.setInFadeTime(transitionTime);
+        this.animationFader.setOutFadeTime(transitionTime);
     }
 
     public static Builder builder(Animation animation){
@@ -211,7 +223,7 @@ public class AnimationTicker {
         if (o == null || getClass() != o.getClass()) return false;
         AnimationTicker that = (AnimationTicker) o;
         return this.animation.equals(that.animation)
-                && that.toNullTransitionTime == this.toNullTransitionTime
+                && this.animationFader.equals(that.animationFader)
                 && this.loopMode == that.loopMode
                 && Float.compare(this.speedModifier, that.speedModifier) == 0
                 && (this.reversed == that.reversed)
@@ -220,7 +232,7 @@ public class AnimationTicker {
 
     @Override
     public int hashCode() {
-        return Objects.hash(elapsedTime, speedModifier, toNullTransitionTime, loopMode, animation);
+        return Objects.hash(elapsedTime, speedModifier, this.animationFader, loopMode, animation);
     }
 
     public static class Builder {
@@ -247,8 +259,29 @@ public class AnimationTicker {
             return this;
         }
 
-        public Builder setToNullTransitionTime(int time){
-            this.ticker.toNullTransitionTime = time;
+        public Builder setTransitionTime(int time){
+            this.ticker.animationFader.setInFadeTime(time);
+            this.ticker.animationFader.setOutFadeTime(time);
+            return this;
+        }
+
+        public Builder setInFadeTime(int time){
+            this.ticker.animationFader.setInFadeTime(time);
+            return this;
+        }
+
+        public Builder setOutFadeTime(int time){
+            this.ticker.animationFader.setOutFadeTime(time);
+            return this;
+        }
+
+        public Builder setOutEasingType(EasingType easingType){
+            this.ticker.animationFader.setOutEasingType(easingType);
+            return this;
+        }
+
+        public Builder setInEasingType(EasingType easingType){
+            this.ticker.animationFader.setInEasingType(easingType);
             return this;
         }
 

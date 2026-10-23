@@ -1,17 +1,15 @@
 package com.finderfeed.fdlib.systems.cutscenes;
 
-import com.finderfeed.fdlib.data_structures.Pair;
 import com.finderfeed.fdlib.nbt.AutoSerializable;
 import com.finderfeed.fdlib.nbt.SerializableField;
 import com.finderfeed.fdlib.systems.screen.screen_effect.ScreenEffect;
 import com.finderfeed.fdlib.systems.screen.screen_effect.ScreenEffectData;
 import com.finderfeed.fdlib.systems.screen.screen_effect.ScreenEffectType;
+import com.finderfeed.fdlib.util.math.EasingType;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.StreamCodec;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
 import java.util.function.Supplier;
 

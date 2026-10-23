@@ -3,19 +3,19 @@ package com.finderfeed.fdlib.systems.bedrock.animations.animation_system;
 import com.finderfeed.fdlib.data_structures.Pair;
 import com.finderfeed.fdlib.systems.bedrock.animations.Animation;
 import com.finderfeed.fdlib.systems.bedrock.animations.AnimationContext;
-import com.finderfeed.fdlib.systems.bedrock.animations.TransitionAnimation;
 import com.finderfeed.fdlib.systems.bedrock.models.FDModel;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedList;
 import java.util.List;
 import java.util.function.BiConsumer;
 
 public abstract class AnimationSystem {
 
-    private HashMap<String,AnimationTicker> tickers = new HashMap<>();
+    private HashMap<String, LinkedList<AnimationTicker>> tickers = new HashMap<>();
 
-    private HashMap<String,Float> variables = new HashMap<>();
+    private HashMap<String, Float> variables = new HashMap<>();
 
     private boolean isFrozen;
 
@@ -29,41 +29,34 @@ public abstract class AnimationSystem {
 
         while (entryIterator.hasNext()){
             var entry = entryIterator.next();
-            AnimationTicker ticker = entry.getValue();
-            Animation animation = ticker.getAnimation();
+            LinkedList<AnimationTicker> tickers = entry.getValue();
 
-            if (ticker.hasEnded()){
-                Animation.LoopMode mode = ticker.getLoopMode();
-                if (animation.isToNullTransition()){
-                    entryIterator.remove();
-                    continue;
-                }
-                AnimationContext context = new AnimationContext(animation, mode);
-                context.variables = this.variables;
-                ticker.addVariables(context,0);
-                switch (mode) {
-                    case ONCE -> {
-                        if (ticker.getNext() == null) {
-                            int toNullTime = ticker.getToNullTransitionTime();
-                            if (toNullTime != 0) {
-                                Animation nullTransition = animation.createTransitionTo(context, null, ticker.getTime(0), ticker.getToNullTransitionTime(), false);
-                                ticker.resetTime();
-                                ticker.setAnimation(nullTransition);
-                            } else {
-                                entryIterator.remove();
-                                continue;
-                            }
+            var tickerIterator = tickers.iterator();
+            // Now adding comments to code feels like your code is AI gen bruh
+            while (tickerIterator.hasNext()){
+                AnimationTicker ticker = tickerIterator.next();
+                AnimationFader fader = ticker.getAnimationFader();
+                // Animation faded out - remove it
+                if (fader.fadedOut()){
+                    tickerIterator.remove();
+                } else if (!fader.isFadingOut() && ticker.timeEnded()){
+                    // Time ended - start next animation
+                    var nextAnim = ticker.getNext();
+                    if (nextAnim != null){
+                        nextAnimations.add(new Pair<>(entry.getKey(), nextAnim));
+                    }
+                    // Time ended - if loop mode is once and if fade out time equals 0 yeet it out, else start fading out
+                    Animation.LoopMode mode = ticker.getLoopMode();
+                    if (mode == Animation.LoopMode.ONCE){
+                        if (fader.getOutFadeTime() == 0){
+                            tickerIterator.remove();
                         }else{
-//                            entryIterator.remove();
-                            nextAnimations.add(new Pair<>(entry.getKey(),ticker.getNext()));
+                            fader.fadeOut();
                         }
                     }
-                    case HOLD_ON_LAST_FRAME -> {
-                        continue;
-                    }
                 }
+                ticker.tick();
             }
-            ticker.tick();
         }
 
         for (var pair : nextAnimations){
@@ -72,19 +65,19 @@ public abstract class AnimationSystem {
 
     }
 
-
-
     public void applyAnimations(FDModel model,float partialTicks){
         model.resetTransformations();
         if (animationsApplyListener != null){
             animationsApplyListener.accept(model, partialTicks);
         }
         for (var entry : tickers.values()){
-            Animation animation = entry.getAnimation();
-            AnimationContext context = new AnimationContext(animation, entry.getLoopMode());
-            context.variables = variables;
-            entry.addVariables(context,partialTicks);
-            animation.applyAnimation(context,model,entry.getTime(partialTicks));
+            for (var ticker : entry){
+                Animation animation = ticker.getAnimation();
+                AnimationContext context = new AnimationContext(animation, ticker.getLoopMode());
+                context.variables = variables;
+                ticker.addVariables(context,partialTicks);
+                animation.applyAnimation(context, model, ticker.getTime(partialTicks), ticker.getAnimationFader().getFadePercent(partialTicks));
+            }
         }
     }
 
@@ -103,24 +96,27 @@ public abstract class AnimationSystem {
 
     public void startAnimation(String name, AnimationTicker ticker){
         AnimationTicker current = this.getTicker(name);
+        var list = this.tickers.computeIfAbsent(name, i -> new LinkedList<>());
         if (current == null){
-            this.tickers.put(name,ticker);
+            ticker.getAnimationFader().setMaxFadeCoefficient();
+            list.add(ticker);
         }else{
-            if (ticker.equals(current) && !ticker.isImportant()) return;
-            Animation anim = current.getAnimation();
-            AnimationContext context = new AnimationContext(anim, ticker.getLoopMode());
-            context.variables = this.variables;
-            current.addVariables(context,0);
-            Animation transition = current.getAnimation().createTransitionTo(context,
-                    ticker.getAnimation(),
-                    current.getTime(0),
-                    ticker.getToNullTransitionTime(),
-                    ticker.isReversed()
-            );
-            AnimationTicker newTicker = new AnimationTicker(ticker);
-            newTicker.setAnimation(transition);
-            newTicker.resetTime();
-            this.tickers.put(name,newTicker);
+            var currentFader = current.getAnimationFader();
+            if (!currentFader.isFadingOut() && ticker.equals(current) && !ticker.isImportant()) return;
+            if (!currentFader.isFadingOut()){
+                if (currentFader.getOutFadeTime() == 0){
+                    list.removeLast();
+                }else{
+                    currentFader.fadeOut();
+                }
+            }
+            var tickerFader = ticker.getAnimationFader();
+            if (tickerFader.getInFadeTime() != 0){
+                ticker.getAnimationFader().fadeIn();
+            }else{
+                tickerFader.setMaxFadeCoefficient();
+            }
+            list.add(ticker);
         }
         this.onAnimationStart(name,ticker);
     }
@@ -128,27 +124,18 @@ public abstract class AnimationSystem {
     public void stopAnimation(String name){
         AnimationTicker ticker = this.getTicker(name);
         if (ticker != null){
-            Animation animation = ticker.getAnimation();
-            if (!animation.isToNullTransition()){
-                if (ticker.getToNullTransitionTime() != 0) {
-                    AnimationContext context = new AnimationContext(animation, Animation.LoopMode.ONCE);
-                    context.variables = this.variables;
-                    ticker.addVariables(context,0);
-                    Animation toNull = animation.createTransitionTo(context, null, ticker.getTime(0),
-                            ticker.getToNullTransitionTime(),false);
-                    AnimationTicker newTicker = new AnimationTicker(ticker);
-                    newTicker.setLoopMode(Animation.LoopMode.ONCE);
-                    newTicker.setAnimation(toNull);
-                    newTicker.resetTime();
-                    this.tickers.put(name,newTicker);
+            AnimationFader fader = ticker.getAnimationFader();
+            if (!fader.isFadingOut()){
+                if (fader.getOutFadeTime() == 0){
+                    var list = this.tickers.computeIfAbsent(name, i -> new LinkedList<>());
+                    list.removeLast();
                 }else{
-                    this.tickers.remove(name);
+                    fader.fadeOut();
                 }
             }
         }
         this.onAnimationStop(name);
     }
-
 
     public void setVariable(String name,float variable){
         this.variables.put(name,variable);
@@ -160,23 +147,49 @@ public abstract class AnimationSystem {
     }
 
     public AnimationTicker getTicker(String name){
-        return tickers.get(name);
+        if (!tickers.containsKey(name)){
+            return null;
+        }
+        var list = tickers.get(name);
+        if (list.isEmpty()){
+            return null;
+        }
+        return list.getLast();
     }
 
     public Animation getTickerAnimation(String ticker){
-        if (this.tickers.containsKey(ticker)){
-            return this.getTicker(ticker).getAnimation();
+        var animTicker = this.getTicker(ticker);
+        if (animTicker != null){
+            return animTicker.getAnimation();
         }else{
             return null;
         }
     }
 
-    /*
-        Not advised to modify, is used for a sync packet
-     */
     public HashMap<String, AnimationTicker> getTickers() {
-        return tickers;
+        HashMap<String, AnimationTicker> lastAnimationTickers = new HashMap<>();
+        for (var entry : this.tickers.entrySet()){
+            var name = entry.getKey();
+            var ticker = this.getTicker(name);
+            if (ticker != null){
+                if (!ticker.getAnimationFader().isFadingOut()){
+                    lastAnimationTickers.put(name, ticker);
+                }
+            }
+        }
+        return lastAnimationTickers;
     }
+
+    public void syncPacket(List<TickerSyncInstance> syncInstances){
+        this.tickers.clear();
+        for (var syncInstance : syncInstances){
+            String name = syncInstance.tickerName();
+            AnimationTicker ticker = syncInstance.ticker();
+            ticker.getAnimationFader().setMaxFadeCoefficient();
+            this.tickers.computeIfAbsent(name, i -> new LinkedList<>()).add(ticker);
+        }
+    }
+
 
     public abstract void onAnimationStart(String name, AnimationTicker ticker);
     public abstract void onAnimationStop(String name);

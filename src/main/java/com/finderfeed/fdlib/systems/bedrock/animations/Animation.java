@@ -35,20 +35,16 @@ public class Animation {
         this.fileLocation = fileLocation;
     }
 
-
-
-    public void applyAnimation(AnimationContext context,FDModel model,float elapsedTime){
+    public void applyAnimation(AnimationContext context,FDModel model,float elapsedTime, float modifier){
         try {
             for (var entry : datas.entrySet()) {
                 BoneAnimationData data = entry.getValue();
-                data.apply(model, context, elapsedTime);
+                data.apply(model, context, elapsedTime, modifier);
             }
         }catch (Exception e){
             throw new RuntimeException("Error while applying animation: " + this.getName(),e);
         }
     }
-
-
 
     public Animation createTransitionTo(AnimationContext context, Animation next, float elapsedTime,int toNullTime, boolean nextReversed){
         Animation animation;
@@ -92,7 +88,6 @@ public class Animation {
         }
         return map;
     }
-
 
     public boolean isTransition(){
         return name.getPath().equals(TRANSITION);
@@ -245,7 +240,6 @@ public class Animation {
         }
     }
 
-
     private InterpolationMode parseMode(JsonObject keyFrame){
         if (keyFrame.has("lerp_mode")){
             String mode = keyFrame.get("lerp_mode").getAsString();
@@ -258,8 +252,6 @@ public class Animation {
             return InterpolationMode.LINEAR;
         }
     }
-
-
 
     private LoopMode parseLoopMode(ResourceLocation name,JsonObject animation){
         if (animation.has("loop")){
@@ -277,14 +269,11 @@ public class Animation {
         }
     }
 
-
-
     public enum LoopMode {
         LOOP,
         ONCE,
         HOLD_ON_LAST_FRAME
     }
-
 
     //key frame values from blockbench are exported wrongly so we do this
     private enum KeyFrameLoadType{

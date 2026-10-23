@@ -85,43 +85,35 @@ public class FDClientPacketExecutables {
         Entity entity = Minecraft.getInstance().level.getEntity(entityId);
         if (entity instanceof AnimatedObject object){
             AnimationSystem system = object.getAnimationSystem();
-            var map = system.getTickers();
-            map.clear();
-            for (var inst : syncInstances){
-                map.put(inst.tickerName(),inst.ticker());
-            }
+            system.syncPacket(syncInstances);
         }
     }
 
-    public static void tileEntityFreezeAnimations(BlockPos pos,boolean state){
+    public static void tileEntityFreezeAnimations(BlockPos pos, boolean state){
         Level level = Minecraft.getInstance().level;
         if (!((level.getBlockEntity(pos)) instanceof AnimatedObject object)) return;
         object.getAnimationSystem().setFrozen(state);
     }
-    public static void tileEntityStartAnimation(BlockPos pos,AnimationTicker ticker,String layer){
+    public static void tileEntityStartAnimation(BlockPos pos,AnimationTicker ticker, String layer){
         Level level = Minecraft.getInstance().level;
         if (!((level.getBlockEntity(pos)) instanceof AnimatedObject object)) return;
         object.getAnimationSystem().startAnimation(layer,ticker);
     }
 
-    public static void tileEntityStopAnimation(BlockPos pos,String layer){
+    public static void tileEntityStopAnimation(BlockPos pos, String layer){
         Level level = Minecraft.getInstance().level;
         if (!((level.getBlockEntity(pos)) instanceof AnimatedObject object)) return;
         object.getAnimationSystem().stopAnimation(layer);
     }
 
-    public static void tileEntitySyncAnimations(BlockPos pos,List<TickerSyncInstance> syncInstances){
+    public static void tileEntitySyncAnimations(BlockPos pos, List<TickerSyncInstance> syncInstances){
         Level level = Minecraft.getInstance().level;
         if (!((level.getBlockEntity(pos)) instanceof AnimatedObject object)) return;
         AnimationSystem system = object.getAnimationSystem();
-        var map = system.getTickers();
-        map.clear();
-        for (var inst : syncInstances){
-            map.put(inst.tickerName(),inst.ticker());
-        }
+        system.syncPacket(syncInstances);
     }
 
-    public static void entityFreezeAnimations(int entityId,boolean state){
+    public static void entityFreezeAnimations(int entityId, boolean state){
         Entity entity = Minecraft.getInstance().level.getEntity(entityId);
         if (entity instanceof AnimatedObject object){
             AnimationSystem system = object.getAnimationSystem();

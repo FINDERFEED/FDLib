@@ -18,11 +18,11 @@ public class KFPositionProcessor extends KeyFrameProcessor {
     }
 
     @Override
-    public void applyTransformations(AnimationContext context, FDModelPart model, float time) {
+    public void applyTransformations(AnimationContext context, FDModelPart model, float time, float modifier) {
         Vector3f v = this.getCurrentTransformation(context,time);
-        model.x += v.x;
-        model.y += v.y;
-        model.z += v.z;
+        model.x += v.x * modifier;
+        model.y += v.y * modifier;
+        model.z += v.z * modifier;
     }
 
     @Override
