@@ -37,6 +37,8 @@ public abstract class AnimationSystem {
                 AnimationTicker ticker = tickerIterator.next();
                 AnimationFader fader = ticker.getAnimationFader();
                 // Animation faded out - remove it
+                ticker.tick();
+
                 if (fader.fadedOut()){
                     tickerIterator.remove();
                 } else if (!fader.isFadingOut() && ticker.timeEnded()){
@@ -55,7 +57,6 @@ public abstract class AnimationSystem {
                         }
                     }
                 }
-                ticker.tick();
             }
         }
 
