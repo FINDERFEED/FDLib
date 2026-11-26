@@ -17,13 +17,12 @@ public class KFScaleProcessor extends KeyFrameProcessor{
         super(keyFrames,sorted);
     }
 
-
     @Override
     public void applyTransformations(AnimationContext context, FDModelPart model, float time, float modifier) {
         Vector3f v = this.getCurrentTransformation(context,time);
-        model.xScale *= v.x * modifier;
-        model.yScale *= v.y * modifier;
-        model.zScale *= v.z * modifier;
+        model.xScale *= (float) FDMathUtil.lerp(1.0, v.x, modifier);
+        model.yScale *= (float) FDMathUtil.lerp(1.0, v.y, modifier);
+        model.zScale *= (float) FDMathUtil.lerp(1.0, v.z, modifier);
     }
 
     @Override
