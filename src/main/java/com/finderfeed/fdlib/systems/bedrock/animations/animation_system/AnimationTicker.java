@@ -78,7 +78,7 @@ public class AnimationTicker {
     private Animation.LoopMode loopMode;
     private Animation animation;
     private boolean important = false;
-    private AnimationFader animationFader = new AnimationFader(EasingType.LINEAR, EasingType.LINEAR, 20, 20);
+    private AnimationFader animationFader = new AnimationFader(EasingType.LINEAR, EasingType.LINEAR, 5, 5);
 
     public AnimationTicker(AnimationTicker other){
         this.elapsedTime = other.getElapsedTime();
