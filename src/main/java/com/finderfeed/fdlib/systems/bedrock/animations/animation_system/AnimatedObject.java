@@ -45,13 +45,13 @@ public interface AnimatedObject {
         var system = this.getAnimationSystem();
         model.resetTransformations();
         system.applyAnimations(model,pticks);
-        float yRot = entity.getYRot();
+        float yRot = entity.getViewYRot(pticks);
         model.main.addYRot(-yRot);
         return model.getModelPartTransformation(name);
     }
 
     default Matrix4f getModelPartTransformation(Entity entity,String name, FDModel model){
-        return this.getModelPartTransformation(entity,name,model,0);
+        return this.getModelPartTransformation(entity,name,model,1);
     }
 
     default Vector3f transformPoint(Entity entity,Vector3f initPoint,String name,FDModel model){
