@@ -2,6 +2,7 @@ package com.finderfeed.fdlib.systems.bedrock.animations.animation_system;
 
 import com.finderfeed.fdlib.systems.bedrock.animations.animation_system.model_system.ModelSystem;
 import com.finderfeed.fdlib.systems.bedrock.models.FDModel;
+import com.finderfeed.fdlib.util.math.FDMathUtil;
 import net.minecraft.world.entity.Entity;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
@@ -45,7 +46,7 @@ public interface AnimatedObject {
         var system = this.getAnimationSystem();
         model.resetTransformations();
         system.applyAnimations(model,pticks);
-        float yRot = entity.getViewYRot(pticks);
+        float yRot = FDMathUtil.lerp(entity.yRotO, entity.getYRot(), pticks);
         model.main.addYRot(-yRot);
         return model.getModelPartTransformation(name);
     }
